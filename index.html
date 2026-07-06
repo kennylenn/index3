@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Proposed Pakse to Central Vietnam Railway Route</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    html, body { height: 100%; margin: 0; }
+    body { font-family: Arial, Helvetica, sans-serif; color: #172026; }
+    #map { height: 100%; }
+    .panel {
+      position: absolute;
+      z-index: 1000;
+      top: 16px;
+      left: 16px;
+      width: 370px;
+      max-width: calc(100vw - 32px);
+      background: rgba(255,255,255,.94);
+      border: 1px solid #d8e0e4;
+      border-radius: 6px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.14);
+      padding: 12px 14px;
+    }
+    .panel h1 { margin: 0 0 6px; font-size: 18px; letter-spacing: 0; }
+    .panel p { margin: 4px 0; color: #5c6970; font-size: 13px; line-height: 1.35; }
+    .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
+    .metric { border: 1px solid #d8e0e4; border-radius: 5px; padding: 7px; background: #fbfdfe; }
+    .metric strong { display: block; font-size: 15px; }
+    .metric span { color: #5c6970; font-size: 11px; }
+    .warning {
+      margin-top: 10px;
+      padding: 8px;
+      border: 1px solid #f4a261;
+      border-radius: 5px;
+      background: #fff7ed;
+      color: #7c2d12;
+      font-size: 12px;
+      line-height: 1.35;
+    }
+    .leaflet-popup-content { font-size: 13px; line-height: 1.35; }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <h1>Proposed Pakse to Central Vietnam Railway Route</h1>
+    <p>Connected from the coordinates supplied by the user. This is a planning centerline draft, not a surveyed railway alignment.</p>
+    <div class="metrics">
+      <div class="metric"><strong id="length">--</strong><span>polyline length</span></div>
+      <div class="metric"><strong id="points">--</strong><span>route points</span></div>
+      <div class="metric"><strong id="elevation">--</strong><span>sample elevation range</span></div>
+      <div class="metric"><strong id="curve">--</strong><span>radii &lt; 2 km</span></div>
+    </div>
+    <div class="warning">For medium-speed mixed rail, investigate every tight curve and every segment above about 1.5% gradient. A GIS line can be drawn quickly; an engineerable rail alignment must be smoothed.</div>
+  </div>
+  <div id="map"></div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const data = {"rows": [{"point_id": 1, "lat": 15.130055, "lon": 105.912967, "utm48n_e": 598094.8055433427, "utm48n_n": 1672914.7375209301, "distance_km": 0.0, "elevation_m": 246.0, "prev_segment_grade_pct": null, "local_curve_radius_m": null}, {"point_id": 2, "lat": 15.144923, "lon": 105.930862, "utm48n_e": 600010.7221371921, "utm48n_n": 1674567.4893560433, "distance_km": 2.530281609437475, "elevation_m": 273.0, "prev_segment_grade_pct": 1.067074901832866, "local_curve_radius_m": 11977.961803846152}, {"point_id": 3, "lat": 15.157885, "lon": 105.957212, "utm48n_e": 602835.6994678322, "utm48n_n": 1676013.5258274504, "distance_km": 5.703847174424277, "elevation_m": 361.0, "prev_segment_grade_pct": 2.772906316191579, "local_curve_radius_m": 16589.648204733927}, {"point_id": 4, "lat": 15.165671, "lon": 105.985279, "utm48n_e": 605847.3885788966, "utm48n_n": 1676888.1825680279, "distance_km": 8.839974677498972, "elevation_m": 461.0, "prev_segment_grade_pct": 3.1886458666606767, "local_curve_radius_m": 52417.19837154905}, {"point_id": 5, "lat": 15.169315, "lon": 106.001201, "utm48n_e": 607556.177630517, "utm48n_n": 1677299.0432487857, "distance_km": 10.597463375024656, "elevation_m": 510.0, "prev_segment_grade_pct": 2.7880691391634937, "local_curve_radius_m": 7622.030594554982}, {"point_id": 6, "lat": 15.166333, "lon": 106.031542, "utm48n_e": 610817.4806316185, "utm48n_n": 1676984.302248931, "distance_km": 13.87391864894234, "elevation_m": 644.0, "prev_segment_grade_pct": 4.089785722598164, "local_curve_radius_m": 11685.466624027347}, {"point_id": 7, "lat": 15.169005, "lon": 106.051905, "utm48n_e": 613003.847975577, "utm48n_n": 1677290.2927326525, "distance_km": 16.08159442650935, "elevation_m": 732.0, "prev_segment_grade_pct": 3.986092563690722, "local_curve_radius_m": 67435.28067582945}, {"point_id": 8, "lat": 15.170517, "lon": 106.066518, "utm48n_e": 614573.032182169, "utm48n_n": 1677465.1498642985, "distance_km": 17.660490905289816, "elevation_m": 775.0, "prev_segment_grade_pct": 2.7234211094835743, "local_curve_radius_m": 8803.648233507494}, {"point_id": 9, "lat": 15.175838, "lon": 106.083813, "utm48n_e": 616428.261790677, "utm48n_n": 1678062.9024412232, "distance_km": 19.60964073111249, "elevation_m": 851.0, "prev_segment_grade_pct": 3.89913586904089, "local_curve_radius_m": 14218.49314331306}, {"point_id": 10, "lat": 15.183622, "lon": 106.100593, "utm48n_e": 618226.7073332506, "utm48n_n": 1678932.9964073556, "distance_km": 21.60750706285317, "elevation_m": 920.0, "prev_segment_grade_pct": 3.4536845085067562, "local_curve_radius_m": 6125.09559164895}, {"point_id": 11, "lat": 15.18558, "lon": 106.111311, "utm48n_e": 619377.0689567883, "utm48n_n": 1679155.4208566328, "distance_km": 22.779174464697473, "elevation_m": 935.0, "prev_segment_grade_pct": 1.2802267927219562, "local_curve_radius_m": 21552.411595313613}, {"point_id": 12, "lat": 15.18774, "lon": 106.132114, "utm48n_e": 621610.7412890096, "utm48n_n": 1679405.8336031141, "distance_km": 25.026839615766743, "elevation_m": 958.0, "prev_segment_grade_pct": 1.0232840950111415, "local_curve_radius_m": 54836.57591115284}, {"point_id": 13, "lat": 15.190712, "lon": 106.152735, "utm48n_e": 623824.3558508568, "utm48n_n": 1679746.1871179817, "distance_km": 27.266466804274824, "elevation_m": 1051.0, "prev_segment_grade_pct": 4.15247682637536, "local_curve_radius_m": 13624.451652575886}, {"point_id": 14, "lat": 15.189553, "lon": 106.180158, "utm48n_e": 626771.1262518107, "utm48n_n": 1679633.6890160483, "distance_km": 30.215383829027623, "elevation_m": 1176.0, "prev_segment_grade_pct": 4.238844258782715, "local_curve_radius_m": 13588.881902806608}, {"point_id": 15, "lat": 15.18055, "lon": 106.211958, "utm48n_e": 630192.9992637763, "utm48n_n": 1678656.396226033, "distance_km": 33.77407967265273, "elevation_m": 1265.0, "prev_segment_grade_pct": 2.5009161757791305, "local_curve_radius_m": 97208.3769852992}, {"point_id": 16, "lat": 15.169287, "lon": 106.25968, "utm48n_e": 635327.3486957358, "utm48n_n": 1677439.3411271907, "distance_km": 39.0507042758513, "elevation_m": 1322.0, "prev_segment_grade_pct": 1.0802360275060665, "local_curve_radius_m": 28179.71113878721}, {"point_id": 17, "lat": 15.167382, "lon": 106.277275, "utm48n_e": 637219.0782608528, "utm48n_n": 1677239.544881113, "distance_km": 40.95295538637395, "elevation_m": 1323.0, "prev_segment_grade_pct": 0.05256929510874357, "local_curve_radius_m": 13959.06817695635}, {"point_id": 18, "lat": 15.179888, "lon": 106.339502, "utm48n_e": 643896.7601680007, "utm48n_n": 1678663.068591992, "distance_km": 47.78068234404326, "elevation_m": 1251.0, "prev_segment_grade_pct": -1.0545237155262244, "local_curve_radius_m": 38876.05400089537}, {"point_id": 19, "lat": 15.182203, "lon": 106.375723, "utm48n_e": 647786.8519970945, "utm48n_n": 1678943.3367313484, "distance_km": 51.68085729764731, "elevation_m": 1189.0, "prev_segment_grade_pct": -1.5896722772066263, "local_curve_radius_m": 10693.762735402557}, {"point_id": 20, "lat": 15.172928, "lon": 106.407995, "utm48n_e": 651260.8697859466, "utm48n_n": 1677939.2593230389, "distance_km": 55.2970667826106, "elevation_m": 1129.0, "prev_segment_grade_pct": -1.6591959135522556, "local_curve_radius_m": 25852.971558559668}, {"point_id": 21, "lat": 15.1504, "lon": 106.454172, "utm48n_e": 656239.1230607125, "utm48n_n": 1675479.2727470074, "distance_km": 60.84995248483538, "elevation_m": 1027.0, "prev_segment_grade_pct": -1.8368827573586366, "local_curve_radius_m": 59714.220645474285}, {"point_id": 22, "lat": 15.129693, "lon": 106.509876, "utm48n_e": 662241.025457466, "utm48n_n": 1673228.7436702629, "distance_km": 67.25992233698202, "elevation_m": 897.0, "prev_segment_grade_pct": -2.028090661868937, "local_curve_radius_m": 870432.7188813272}, {"point_id": 23, "lat": 15.106494, "lon": 106.570816, "utm48n_e": 668808.9814095703, "utm48n_n": 1670707.9347450547, "distance_km": 74.29501459125925, "elevation_m": 811.0, "prev_segment_grade_pct": -1.2224431022594386, "local_curve_radius_m": 15656.572638593212}, {"point_id": 24, "lat": 15.105137, "lon": 106.599312, "utm48n_e": 671873.1049267328, "utm48n_n": 1670579.881748272, "distance_km": 77.36181267695275, "elevation_m": 765.0, "prev_segment_grade_pct": -1.4999357217088445, "local_curve_radius_m": 52874.88624364745}, {"point_id": 25, "lat": 15.104682, "lon": 106.604891, "utm48n_e": 672473.1665416999, "utm48n_n": 1670533.9099942248, "distance_km": 77.96363270314586, "elevation_m": 734.0, "prev_segment_grade_pct": -5.1510416155631455, "local_curve_radius_m": 2557.783998822857}, {"point_id": 26, "lat": 15.120587, "lon": 106.626692, "utm48n_e": 674803.573731617, "utm48n_n": 1672310.9337286388, "distance_km": 80.89426591518176, "elevation_m": 517.0, "prev_segment_grade_pct": -7.404543124291258, "local_curve_radius_m": 14752.747548730924}, {"point_id": 27, "lat": 15.126096, "lon": 106.637034, "utm48n_e": 675910.6375787584, "utm48n_n": 1672928.737413824, "distance_km": 82.16204813428571, "elevation_m": 495.0, "prev_segment_grade_pct": -1.7353138156133203, "local_curve_radius_m": 6037.09277522746}, {"point_id": 28, "lat": 15.129782, "lon": 106.65081, "utm48n_e": 677388.2514696696, "utm48n_n": 1673347.6660740087, "distance_km": 83.69790100254421, "elevation_m": 452.0, "prev_segment_grade_pct": -2.7997473513695064, "local_curve_radius_m": 168167.0765694355}, {"point_id": 29, "lat": 15.141643, "lon": 106.692181, "utm48n_e": 681824.7708016409, "utm48n_n": 1674693.9267340188, "distance_km": 88.33418416340119, "elevation_m": 256.0, "prev_segment_grade_pct": -4.227524359486504, "local_curve_radius_m": 39465.30806528873}, {"point_id": 30, "lat": 15.158208, "lon": 106.732006, "utm48n_e": 686090.6006245171, "utm48n_n": 1676560.2604622652, "distance_km": 92.99041715402028, "elevation_m": 216.0, "prev_segment_grade_pct": -0.859063540862066, "local_curve_radius_m": 4755.515032028194}, {"point_id": 31, "lat": 15.203148, "lon": 106.736713, "utm48n_e": 686556.9834346069, "utm48n_n": 1681536.8925095475, "distance_km": 97.98885485590118, "elevation_m": 158.0, "prev_segment_grade_pct": -1.1603625664510058, "local_curve_radius_m": 27231.828753593894}, {"point_id": 32, "lat": 15.248886, "lon": 106.750795, "utm48n_e": 688029.4453164292, "utm48n_n": 1686609.9495854375, "distance_km": 103.27128347242383, "elevation_m": 129.0, "prev_segment_grade_pct": -0.5489899079618847, "local_curve_radius_m": 9680.503453163645}, {"point_id": 33, "lat": 15.286594, "lon": 106.849337, "utm48n_e": 698580.1478260506, "utm48n_n": 1690870.1087552519, "distance_km": 114.6496084633302, "elevation_m": 164.0, "prev_segment_grade_pct": 0.3076023933924569, "local_curve_radius_m": 20622.78022475581}, {"point_id": 34, "lat": 15.30671, "lon": 106.872253, "utm48n_e": 701022.4053027509, "utm48n_n": 1693117.1994868608, "distance_km": 117.96834893805564, "elevation_m": 179.0, "prev_segment_grade_pct": 0.45197869837173443, "local_curve_radius_m": 4978.484212562063}, {"point_id": 35, "lat": 15.29595, "lon": 106.923923, "utm48n_e": 706582.5127512228, "utm48n_n": 1691975.0329663227, "distance_km": 123.64455710893795, "elevation_m": 234.0, "prev_segment_grade_pct": 0.9689567109630997, "local_curve_radius_m": 33035.495937848485}, {"point_id": 36, "lat": 15.289163, "lon": 106.94418, "utm48n_e": 708765.0658689585, "utm48n_n": 1691243.349520159, "distance_km": 125.94649081283295, "elevation_m": 241.0, "prev_segment_grade_pct": 0.3040921633909617, "local_curve_radius_m": 9389.820852933144}, {"point_id": 37, "lat": 15.288673, "lon": 106.977997, "utm48n_e": 712398.0520938344, "utm48n_n": 1691221.9218986253, "distance_km": 129.57954022800786, "elevation_m": 295.0, "prev_segment_grade_pct": 1.4863546797477414, "local_curve_radius_m": 7096.695268903415}, {"point_id": 38, "lat": 15.326082, "lon": 107.022972, "utm48n_e": 717190.5997474754, "utm48n_n": 1695406.3676149268, "distance_km": 135.94178031818782, "elevation_m": 530.0, "prev_segment_grade_pct": 3.6936675867155615, "local_curve_radius_m": 30523.17445449158}, {"point_id": 39, "lat": 15.338409, "lon": 107.043142, "utm48n_e": 719344.016728451, "utm48n_n": 1696790.905326506, "distance_km": 138.5018876145211, "elevation_m": 782.0, "prev_segment_grade_pct": 9.843337439837953, "local_curve_radius_m": 3088.291669749794}, {"point_id": 40, "lat": 15.337913, "lon": 107.053614, "utm48n_e": 720469.1877063653, "utm48n_n": 1696746.653590975, "distance_km": 139.62792844221698, "elevation_m": 981.0, "prev_segment_grade_pct": 17.67253860654415, "local_curve_radius_m": 30972.84750892968}, {"point_id": 41, "lat": 15.326212, "lon": 107.118931, "utm48n_e": 727496.7995393244, "utm48n_n": 1695519.2608671188, "distance_km": 146.76191897860838, "elevation_m": 1167.0, "prev_segment_grade_pct": 2.607236427511221, "local_curve_radius_m": 39732.283478387304}, {"point_id": 42, "lat": 15.324888, "lon": 107.140217, "utm48n_e": 729784.5122368247, "utm48n_n": 1695395.1987703976, "distance_km": 149.05299313501348, "elevation_m": 1189.0, "prev_segment_grade_pct": 0.9602482721257756, "local_curve_radius_m": 4246.339956731121}, {"point_id": 43, "lat": 15.340446, "lon": 107.164421, "utm48n_e": 732367.0327768677, "utm48n_n": 1697142.9199095948, "distance_km": 152.17131664615547, "elevation_m": 1168.0, "prev_segment_grade_pct": -0.6734387860966149, "local_curve_radius_m": 5335.195314111501}, {"point_id": 44, "lat": 15.337485, "lon": 107.20047, "utm48n_e": 736242.1323702782, "utm48n_n": 1696854.2364599651, "distance_km": 156.05715439276048, "elevation_m": 1248.0, "prev_segment_grade_pct": 2.0587581164420605, "local_curve_radius_m": 14792.098042415208}, {"point_id": 45, "lat": 15.340049, "lon": 107.221584, "utm48n_e": 738506.995421025, "utm48n_n": 1697161.178602161, "distance_km": 158.34272174405282, "elevation_m": 797.0, "prev_segment_grade_pct": -19.73251848146095, "local_curve_radius_m": 59852.157814310114}, {"point_id": 46, "lat": 15.342408, "lon": 107.3069, "utm48n_e": 747667.8592026101, "utm48n_n": 1697518.1377458577, "distance_km": 167.51053746291558, "elevation_m": 1258.0, "prev_segment_grade_pct": 5.028460585780473, "local_curve_radius_m": 122020.12475495246}, {"point_id": 47, "lat": 15.352847, "lon": 107.40509, "utm48n_e": 758201.9060044119, "utm48n_n": 1698788.4679308916, "distance_km": 178.12090412960333, "elevation_m": 412.0, "prev_segment_grade_pct": -7.973334254848119, "local_curve_radius_m": 101835.94611054401}, {"point_id": 48, "lat": 15.352847, "lon": 107.512207, "utm48n_e": 769707.8518687366, "utm48n_n": 1698919.2729430345, "distance_km": 189.6275934964009, "elevation_m": 735.0, "prev_segment_grade_pct": 2.807062828444932, "local_curve_radius_m": 684835.4831876595}, {"point_id": 49, "lat": 15.351348, "lon": 107.606964, "utm48n_e": 779888.8315843833, "utm48n_n": 1698873.7995144036, "distance_km": 199.80867476526038, "elevation_m": 1197.0, "prev_segment_grade_pct": 4.5378284270562075, "local_curve_radius_m": 70664.79195493225}, {"point_id": 50, "lat": 15.378017, "lon": 107.762146, "utm48n_e": 796522.5970574201, "utm48n_n": 1702033.5224676265, "distance_km": 216.73988863057772, "elevation_m": 488.0, "prev_segment_grade_pct": -4.187532008277013, "local_curve_radius_m": 84803.00666449532}, {"point_id": 51, "lat": 15.468784, "lon": 107.971573, "utm48n_e": 818883.1275777633, "utm48n_n": 1712383.608665525, "distance_km": 241.3796453147483, "elevation_m": 56.0, "prev_segment_grade_pct": -1.7532640664326498, "local_curve_radius_m": 55665.64442046317}, {"point_id": 52, "lat": 15.46669, "lon": 108.183746, "utm48n_e": 841674.6870876225, "utm48n_n": 1712478.480746529, "distance_km": 264.17140228087993, "elevation_m": 74.0, "prev_segment_grade_pct": 0.0789759211049324, "local_curve_radius_m": 115800.19475391315}, {"point_id": 53, "lat": 15.489959, "lon": 108.334122, "utm48n_e": 857788.1195254461, "utm48n_n": 1715301.3037168323, "distance_km": 280.5302235846896, "elevation_m": 74.0, "prev_segment_grade_pct": 0.0, "local_curve_radius_m": 152384.64755958677}, {"point_id": 54, "lat": 15.523033, "lon": 108.463211, "utm48n_e": 871595.8135144156, "utm48n_n": 1719185.3160874886, "distance_km": 294.87379236614834, "elevation_m": 43.0, "prev_segment_grade_pct": -0.2161247348712291, "local_curve_radius_m": 51696.77479799822}, {"point_id": 55, "lat": 15.524356, "lon": 108.564148, "utm48n_e": 882435.6032639252, "utm48n_n": 1719510.0696401638, "distance_km": 305.7184457346773, "elevation_m": 1.0, "prev_segment_grade_pct": -0.38728762066183975, "local_curve_radius_m": null}], "stats": {"point_count": 55, "length_km": 305.7184457346773, "start_lat": 15.130055, "start_lon": 105.912967, "end_lat": 15.524356, "end_lon": 108.564148, "min_elevation_m": 1.0, "max_elevation_m": 1323.0, "max_abs_segment_grade_pct": 19.73251848146095, "curve_radius_under_1500m_count": 0, "curve_radius_under_2000m_count": 0, "segment_grade_over_1p5_count": 32, "segment_grade_over_2p0_count": 27}};
+    const rows = data.rows;
+    const stats = data.stats;
+    const latlngs = rows.map(r => [r.lat, r.lon]);
+    const lats = rows.map(r => r.lat);
+    const lons = rows.map(r => r.lon);
+    const expandedBounds = [
+      [Math.min(...lats) - 0.30, Math.min(...lons) - 0.38],
+      [Math.max(...lats) + 0.30, Math.max(...lons) + 0.38]
+    ];
+    const map = L.map('map', { preferCanvas: true }).fitBounds(expandedBounds, { padding: [24, 24] });
+
+    const topo = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+      maxZoom: 17,
+      attribution: 'Map data: &copy; OpenStreetMap contributors, SRTM | Map style: &copy; OpenTopoMap'
+    }).addTo(map);
+    const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 18,
+      attribution: '&copy; OpenStreetMap contributors'
+    });
+
+    const line = L.polyline(latlngs, { color: '#0065a8', weight: 6, opacity: .95 }).addTo(map);
+    line.bindPopup(`<strong>Proposed Pakse to Central Vietnam Railway Route</strong><br>Length: ${stats.length_km.toFixed(1)} km<br>Points: ${stats.point_count}`);
+
+    rows.forEach((r, i) => {
+      const isEnd = i === 0 || i === rows.length - 1;
+      const color = isEnd ? '#9d0208' : '#0065a8';
+      const marker = L.circleMarker([r.lat, r.lon], {
+        radius: isEnd ? 7 : 3.8,
+        color: '#ffffff',
+        fillColor: color,
+        fillOpacity: .95,
+        weight: 1.5
+      }).addTo(map);
+      marker.bindPopup(
+        `<strong>Point ${r.point_id}</strong><br>` +
+        `Distance: ${r.distance_km.toFixed(3)} km<br>` +
+        `Elevation: ${r.elevation_m === null ? 'n/a' : Math.round(r.elevation_m) + ' m'}<br>` +
+        `Prev segment grade: ${r.prev_segment_grade_pct === null ? 'n/a' : r.prev_segment_grade_pct.toFixed(2) + '%'}<br>` +
+        `Local curve radius: ${r.local_curve_radius_m === null ? 'straight/unknown' : Math.round(r.local_curve_radius_m).toLocaleString() + ' m'}<br>` +
+        `${r.lat.toFixed(6)}, ${r.lon.toFixed(6)}`
+      );
+    });
+
+    document.getElementById('length').textContent = stats.length_km.toFixed(1) + ' km';
+    document.getElementById('points').textContent = stats.point_count;
+    document.getElementById('elevation').textContent = Math.round(stats.min_elevation_m) + '-' + Math.round(stats.max_elevation_m) + ' m';
+    document.getElementById('curve').textContent = stats.curve_radius_under_2000m_count;
+    L.control.scale({ position: 'bottomright', metric: true, imperial: false, maxWidth: 220 }).addTo(map);
+    L.control.layers({ 'OpenTopoMap': topo, 'OpenStreetMap': osm }, {}, { collapsed: false }).addTo(map);
+  </script>
+</body>
+</html>
